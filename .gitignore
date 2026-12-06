@@ -22,3 +22,11 @@
 # virtual machine crash logs, see http://www.java.com/en/download/help/error_hotspot.xml
 hs_err_pid*
 replay_pid*
+
+# Maven のビルドの成果物
+target/
+.flattened-pom.xml
+
+# Quarkus / VS Code(Java の拡張機能)が作るファイル
+.quarkus/
+.factorypath
