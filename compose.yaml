@@ -1,0 +1,27 @@
+# ローカルで動作確認するための依存サービス(開発環境ガイド 4章)。
+# - make deps-up で起動し、make deps-down で停止する(データも消える)。
+# - イメージのタグは training-pfe-workshop の versions.env に合わせる。
+# - ポートは 127.0.0.1 にだけ公開する(サーバーの外からは接続できない)。
+name: loan-status-deps
+
+services:
+  valkey:
+    # versions.env の VALKEY_VERSION
+    image: docker.io/valkey/valkey:9.2.1
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 5s
+      retries: 20
+
+  kafka:
+    # versions.env の KAFKA_VERSION。単一ノードの KRaft で起動し、既定の設定で localhost:9092 を広告する。
+    # KAFKA_ で始まる環境変数を 1 つでも指定すると既定の設定が使われなくなるので、指定しない
+    image: docker.io/apache/kafka:4.3.2
+    ports:
+      - "127.0.0.1:9092:9092"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 5s
+      retries: 30
