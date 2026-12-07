@@ -1,8 +1,8 @@
 # 動作確認用のリクエスト。VS Code で開き、各リクエストの上の「Send Request」をクリックする(REST Client の拡張機能)。
 # 先に make deps-up と make run を実行しておく。
 
-### Hello World(呼ぶたびに count が増える。値は Valkey に保存される)
+### Hello World(呼ぶたびに count が増える。lastEvent は Kafka から最後に受け取ったイベント)
 GET http://localhost:8082/hello
 
-### ヘルスチェック(Valkey への接続も確認する)
+### ヘルスチェック(Valkey と Kafka への接続も確認する)
 GET http://localhost:8082/q/health

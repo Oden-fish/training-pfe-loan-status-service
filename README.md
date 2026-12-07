@@ -2,7 +2,7 @@
 
 与信審査アプリ: 審査状況の照会 (Quarkus)
 
-> **現在は Hello World の段階です。** 開発環境(Dev Container、`make`、依存サービス)が動くことを確かめるための最小限のコードだけが入っています。審査状況の照会とイベントの受信は、これから実装します。
+> **現在は Hello World の段階です。** 開発環境が動くことと、依存サービスに接続できることを確かめるための最小限のコードだけが入っています。審査状況の照会は、これから実装します。
 
 | 項目 | 内容 |
 |---|---|
@@ -44,13 +44,18 @@ gh auth status           # サーバーでのログインが引き継がれて�
 ```bash
 make help    # ターゲットの一覧
 make build   # コンパイルとパッケージの作成(target/quarkus-app/)
-make test    # 単体テスト(Dev Services が Valkey のコンテナを起動する)
+make test    # 単体テスト(Dev Services が Valkey と Kafka のコンテナを起動する)
 make lint    # フォーマットのチェック(Spotless)。指摘があれば make fmt で直す
 ```
 
 初回の `make build` は、Maven 本体と依存ライブラリをダウンロードするので時間がかかります。ダウンロードしたものは Docker の volume(`pfe-m2-cache`。Java のリポジトリで共通)に保存されるので、コンテナを作り直しても再取得しません。
 
-`make test` の `HelloResourceTest` は `@QuarkusTest` でアプリを起動します。接続先の Valkey を設定していないので、Quarkus の **Dev Services** が Testcontainers を使って Valkey のコンテナ(`valkey/valkey:9.2.1`)を自動で起動します。テストの実行中に別のターミナルで `docker ps` を実行すると、`valkey` と `testcontainers/ryuk` のコンテナが見えます。
+`make test` のテストは `@QuarkusTest` でアプリを起動します。テストでは Valkey と Kafka の接続先を設定していないので、Quarkus の **Dev Services** が Testcontainers を使って、それぞれのコンテナ(`valkey/valkey:9.2.1`、`apache/kafka:4.3.2`)を自動で起動します。テストの実行中に別のターミナルで `docker ps` を実行すると、これらと `testcontainers/ryuk` のコンテナが見えます。
+
+| テスト | 内容 |
+|---|---|
+| `HelloResourceTest` | API の応答とヘルスチェック |
+| `HelloEventConsumerTest` | Kafka に送ったイベントが Valkey に保存され、API の応答に出ること。読めないイベントがあっても受信が止まらないこと |
 
 テストのアプリは空いているポートで起動します(`quarkus.http.test-port=0`)。Dev Container はサーバーとネットワークを共有しているので、ほかのリポジトリのアプリ(8081 など)を起動したままでもテストできます。
 
@@ -64,21 +69,29 @@ make deps-ps   # 2 つとも (healthy) になっていることを確認する
 make run       # http://localhost:8082 で起動する(ソースを保存すると自動で反映される)
 ```
 
-dev mode では Dev Services を無効にしているので、`make deps-up` で起動した Valkey に接続します。dev mode は `q` で終了します。
+dev mode では Dev Services を無効にしているので、`make deps-up` で起動した Valkey と Kafka に接続します。dev mode は `q` で終了します。
 
 別のターミナルで API を呼びます。VS Code で `api/hello.http` を開き、**Send Request** をクリックしても同じです。
 
 ```bash
 curl -s http://localhost:8082/hello
-# {"service":"loan-status-service","message":"Hello, World","count":1}
+# {"service":"loan-status-service","message":"Hello, World","count":1,"lastEvent":null}
 curl -s http://localhost:8082/hello
 # count が 2 になる(呼んだ回数を Valkey に保存している)
 
 curl -s http://localhost:8082/q/health
-# "status": "UP"。checks に Redis(Valkey)への接続のチェックが含まれる
+# "status": "UP"。checks に Redis(Valkey)と Kafka への接続のチェックが含まれる
 ```
 
-Valkey の中身を確認します。
+Kafka にイベントを送り、アプリが受け取ることを確認します。
+
+```bash
+make kafka-publish EVENT=dev/events/hello.txt   # アプリのログに「イベントを受け取りました: id=hello-0001」と出る
+curl -s http://localhost:8082/hello
+# lastEvent が {"id":"hello-0001","message":"Hello, World"} になる
+```
+
+どちらの値も Valkey に保存されています。
 
 ```bash
 make valkey-cli
@@ -86,14 +99,8 @@ make valkey-cli
 
 ```
 GET hello:count
+GET hello:last-event
 exit
-```
-
-Kafka のイベントを送って、表示できることも確認します(イベントの受信はこれから実装します)。
-
-```bash
-make kafka-publish EVENT=dev/events/hello.txt
-make kafka-consume    # ヘッダー(ce_type など)と値が表示される。Ctrl+C で終了
 ```
 
 終わったら停止します。依存サービスのデータは消えます。
@@ -160,6 +167,8 @@ Makefile                共通のターゲット(CI も同じターゲットを�
 | 設定 | 既定値 | 上書きする環境変数 |
 |---|---|---|
 | Valkey の接続先 | `redis://localhost:6379`(テストのときは Dev Services が起動したコンテナ) | `QUARKUS_REDIS_HOSTS` |
+| Kafka の接続先 | `localhost:9092`(テストのときは Dev Services が起動したコンテナ) | `KAFKA_BOOTSTRAP_SERVERS` |
+| イベントを受け取るトピック | `loan-application-events` | `LOAN_EVENTS_TOPIC` |
 | ポート | `8082` | `QUARKUS_HTTP_PORT` |
 
 ## バージョン
@@ -172,7 +181,7 @@ Makefile                共通のターゲット(CI も同じターゲットを�
 | Maven | `.mvn/wrapper/maven-wrapper.properties` |
 | JDK、kubectl、Helm、GitHub CLI | `.devcontainer/devcontainer.json` |
 | kind | `.devcontainer/post-create.sh` |
-| Valkey、Kafka | `compose.yaml`、`src/main/resources/application.properties`(Dev Services の Valkey) |
+| Valkey、Kafka | `compose.yaml`、`src/main/resources/application.properties`(Dev Services) |
 
 ## トラブルシューティング
 
