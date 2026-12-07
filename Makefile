@@ -26,7 +26,7 @@ build: ## コンパイルとパッケージの作成(テストは実行しない
 	$(MVNW) package -DskipTests
 
 .PHONY: test
-test: ## 単体テスト(Dev Services が Valkey のコンテナを起動する)
+test: ## 単体テスト(Dev Services が Valkey と Kafka のコンテナを起動する)
 	$(MVNW) verify
 
 .PHONY: lint

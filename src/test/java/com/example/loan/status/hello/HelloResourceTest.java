@@ -1,12 +1,14 @@
 package com.example.loan.status.hello;
 
 import static io.restassured.RestAssured.given;
+import static org.awaitility.Awaitility.await;
 import static org.hamcrest.CoreMatchers.is;
 
 import io.quarkus.test.junit.QuarkusTest;
+import java.time.Duration;
 import org.junit.jupiter.api.Test;
 
-/** アプリを起動するテスト。Quarkus の Dev Services(内部で Testcontainers を使う)が Valkey のコンテナを起動する。 */
+/** アプリを起動するテスト。Quarkus の Dev Services(内部で Testcontainers を使う)が Valkey と Kafka のコンテナを起動する。 */
 @QuarkusTest
 class HelloResourceTest {
 
@@ -28,6 +30,10 @@ class HelloResourceTest {
 
   @Test
   void healthIsUp() {
-    given().when().get("/q/health").then().statusCode(200).body("status", is("UP"));
+    // Kafka の consumer がつながるまで DOWN になることがあるので、UP になるまで待つ
+    await()
+        .atMost(Duration.ofSeconds(30))
+        .untilAsserted(
+            () -> given().when().get("/q/health").then().statusCode(200).body("status", is("UP")));
   }
 }
