@@ -138,6 +138,7 @@ Dev Container の中で起動したアプリ(8082)は、VS Code が PC に転送
 | `make lint` / `make fmt` | フォーマットのチェックと自動修正(Spotless、google-java-format) |
 | `make run` | アプリを dev mode で起動する(`./mvnw quarkus:dev`) |
 | `make image` | コンテナイメージを作る(Quarkus の container-image-jib)。`REGISTRY` を指定すると push する |
+| `make release-image` / `make print-version` | タグ `v1.2.3` のコミットで、このコミットのイメージ(`sha-<短い SHA>`)に `1.2.3` のタグを追加する(作り直さない)/ このコミットのイメージのタグを表示する。どちらも CI が使う(`training-pfe-workshop` の Ch4-4) |
 | `make clean` | ビルドの成果物を消す |
 | `make deps-up` / `make deps-down` | 依存サービス(`compose.yaml`)の起動と停止 |
 | `make deps-ps` / `make deps-logs` | 依存サービスの状態とログ |
