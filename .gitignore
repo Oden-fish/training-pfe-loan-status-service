@@ -30,3 +30,6 @@ target/
 # Quarkus / VS Code(Java の拡張機能)が作るファイル
 .quarkus/
 .factorypath
+
+# make が入れる道具(crane)
+/bin/
