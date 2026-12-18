@@ -9,6 +9,7 @@
 | 言語 | Java 25、Quarkus 4.0(ビルドは Maven Wrapper の `./mvnw`) |
 | アプリのポート | 8082 |
 | 依存サービス | Valkey(Redis 互換。読み取りモデルの保存先)、Kafka(イベントの受信) |
+| Dapr(Ch7) | プロファイル `dapr` で、Valkey と Kafka に直接ではなく、Dapr の状態管理と pub/sub を使う。Dapr の SDK は使わず、サイドカーの HTTP API を REST Client で呼ぶ。購読は Dapr の Subscription リソースで宣言する |
 
 ## 開発環境
 
@@ -56,6 +57,7 @@ make lint    # フォーマットのチェック(Spotless)。指摘があれば 
 |---|---|
 | `HelloResourceTest` | API の応答とヘルスチェック |
 | `HelloEventConsumerTest` | Kafka に送ったイベントが Valkey に保存され、API の応答に出ること。読めないイベントがあっても受信が止まらないこと |
+| `DaprModeTest` | プロファイル `dapr`。Valkey と Kafka は使わず(Dev Services も起動しない)、Dapr のサイドカーの模擬(`FakeDaprSidecar`。メモリ上の state store)を呼ぶ。ETag による回数の更新(競合したときのやり直しを含む)、Dapr から届くイベントの保存、readiness。Docker が無くても動く |
 
 テストのアプリは空いているポートで起動します(`quarkus.http.test-port=0`)。Dev Container はサーバーとネットワークを共有しているので、ほかのリポジトリのアプリ(8081 など)を起動したままでもテストできます。
 
@@ -80,7 +82,7 @@ curl -s http://localhost:8082/hello
 # count が 2 になる(呼んだ回数を Valkey に保存している)
 
 curl -s http://localhost:8082/q/health
-# "status": "UP"。checks に Redis(Valkey)と Kafka への接続のチェックが含まれる
+# "status": "UP"。checks に保存先(hello-store。type は RedisHelloStore)と Kafka への接続のチェックが含まれる
 ```
 
 Kafka にイベントを送り、アプリが受け取ることを確認します。
@@ -154,7 +156,7 @@ Dev Container の中で起動したアプリ(8082)は、VS Code が PC に転送
 .mvn/wrapper/           Maven Wrapper の設定(使う Maven のバージョン)
 api/                    動作確認用の .http ファイル(今後 OpenAPI の定義も置く)
 dev/events/             Kafka に送るサンプルのイベント
-src/main/java/          アプリのコード
+src/main/java/          アプリのコード(.../dapr/ は Dapr のサイドカーの HTTP API の REST Client)
 src/main/resources/     設定(application.properties)
 src/test/java/          テスト
 compose.yaml            ローカルの依存サービス
@@ -171,6 +173,11 @@ Makefile                共通のターゲット(CI も同じターゲットを�
 | Kafka の接続先 | `localhost:9092`(テストのときは Dev Services が起動したコンテナ) | `KAFKA_BOOTSTRAP_SERVERS` |
 | イベントを受け取るトピック | `loan-application-events` | `LOAN_EVENTS_TOPIC` |
 | ポート | `8082` | `QUARKUS_HTTP_PORT` |
+| 保存先とイベントの受け取り方 | Valkey と Kafka に直接。プロファイル `dapr` では Dapr の状態管理と pub/sub | `QUARKUS_PROFILE=prod,dapr` |
+| Dapr の state store(Component)の名前 | `loan-statestore` | `LOAN_DAPR_STATE_STORE` |
+| Dapr のサイドカーの HTTP API | `http://localhost:3500`(Dapr が渡す `DAPR_HTTP_PORT` を使う) | `QUARKUS_REST_CLIENT_DAPR_URL` |
+
+プロファイル `dapr` では、Kafka のチャンネル `loan-events` を無効にし、Dapr の Subscription(`training-pfe-helm-loan-screening-application` の chart にある)が `POST /dapr/events/hello` にイベントを届けます。呼ばれた回数は、Dapr の state store に INCR が無いので、ETag を使って「読む → 1 足す → 変わっていなければ書く」で増やします。Dapr のサイドカーと一緒に動かすためのものなので、ローカルでは使わず、KinD で確かめます(`training-pfe-workshop` の Ch7-1)。
 
 ## バージョン
 

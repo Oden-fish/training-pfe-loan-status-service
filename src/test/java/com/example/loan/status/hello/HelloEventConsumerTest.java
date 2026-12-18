@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 
 /** Kafka に送ったイベントが、Valkey を経由して API の応答に出ることを確認する。 */
 @QuarkusTest
-@QuarkusTestResource(KafkaCompanionResource.class)
+@QuarkusTestResource(value = KafkaCompanionResource.class, restrictToAnnotatedClass = true)
 class HelloEventConsumerTest {
 
   @InjectKafkaCompanion KafkaCompanion kafka;
