@@ -126,6 +126,8 @@ docker run --rm --network=host loan-status-service:sha-<SHA>
 
 `REGISTRY` を指定すると、そのレジストリに push します(例: `make image REGISTRY=docker.io/<namespace>`)。事前に `docker login` が必要です。勉強会では CI が push するので、手元で push する必要はありません。
 
+イメージには、コミットの時刻のラベル(`platform.example.com/committed-at`)を付けます。コミットから環境に出るまでの時間(DORA メトリクスの「変更のリードタイム」。Ch9)を測るためです。
+
 ### PC のブラウザで開く
 
 Dev Container の中で起動したアプリ(8082)は、VS Code が PC に転送します。**PORTS** ビューで転送先のアドレスを確認し、ブラウザで開いてください。dev mode では Dev UI(`http://localhost:8082/q/dev-ui`)も使えます。
