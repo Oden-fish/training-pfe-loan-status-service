@@ -10,6 +10,7 @@
 | アプリのポート | 8082 |
 | 依存サービス | Valkey(Redis 互換。読み取りモデルの保存先)、Kafka(イベントの受信) |
 | Dapr(Ch7) | プロファイル `dapr` で、Valkey と Kafka に直接ではなく、Dapr の状態管理と pub/sub を使う。Dapr の SDK は使わず、サイドカーの HTTP API を REST Client で呼ぶ。購読は Dapr の Subscription リソースで宣言する |
+| カタログ(Backstage) | `catalog-info.yaml`(サービスと API の情報)と `api/openapi.yaml`(API の定義)。API を変えるときは、一緒に変える |
 
 ## 開発環境
 
