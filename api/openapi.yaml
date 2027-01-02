@@ -1,0 +1,41 @@
+# このサービスの API の定義。Backstage のカタログ(catalog-info.yaml)から参照する。
+# API を変えるときは、このファイルも一緒に変える
+openapi: 3.1.0
+info:
+  title: loan-status-service
+  description: 審査状況の照会。現在は Hello World の段階
+  version: 0.1.0
+servers:
+  - url: http://localhost:8082
+    description: 手元(make run)
+paths:
+  /hello:
+    get:
+      operationId: hello
+      summary: Hello World(呼ぶたびに count が増える)
+      responses:
+        "200":
+          description: 応答
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HelloResponse" }
+components:
+  schemas:
+    HelloResponse:
+      type: object
+      required: [service, message, count]
+      properties:
+        service: { type: string, examples: [loan-status-service] }
+        message: { type: string, examples: ["Hello, World"] }
+        count: { type: integer, format: int64, description: 呼ばれた回数(Valkey に保存する) }
+        lastEvent:
+          description: Kafka から最後に受け取ったイベント。まだ無いときは null
+          oneOf:
+            - { $ref: "#/components/schemas/LastEvent" }
+            - { type: "null" }
+    LastEvent:
+      type: object
+      required: [id, message]
+      properties:
+        id: { type: string }
+        message: { type: string }
